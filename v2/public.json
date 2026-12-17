@@ -1,0 +1,70 @@
+{
+  "schema": 2,
+  "type": "pyrovision-release",
+  "channel": "public",
+  "kind": "public",
+  "version": "0.0.1",
+  "versionCode": 199,
+  "seq": 1,
+  "root_version": 1,
+  "date": "2026-12-17T22:08:34Z",
+  "source": {
+    "gitea_commit": "e1024b29a1e7165991497aba5eb05e69bacca87d",
+    "export_tree": "b15040136393baccfc78673c0ab87372fb59c8cb",
+    "export_sha256": "f4047c69cef6e97b702c46d82c76c507b5e81c8372a360d3e087a24039c9f20c"
+  },
+  "notes": "PYROVISION STUB PAYLOAD (rehearsal only, not the app)\n\nRehearsal release 0.0.1.",
+  "page_url": "https://github.com/pyrovision-staging/rh-releases/releases/tag/v0.0.1",
+  "targets": {
+    "github_repo": "rh-releases",
+    "play_track": "internal",
+    "store": true,
+    "linux_repo": "stable",
+    "export": true,
+    "site": true
+  },
+  "revoked": [],
+  "files": [
+    {
+      "name": "Pyrovision-Host-0.0.1-x64.msi",
+      "size": 43,
+      "sha256": "f4c4ea799647681f31874ca9474174c7f56889d070c63a0b97f18e0a7eb61b44",
+      "kind": "msi",
+      "platform": "windows-x64",
+      "urls": [
+        "https://pub-9210aa4ae2fc414b82e7cec219de0df3.r2.dev/releases/0.0.1/Pyrovision-Host-0.0.1-x64.msi",
+        "https://github.com/pyrovision-staging/rh-releases/releases/download/v0.0.1/Pyrovision-Host-0.0.1-x64.msi"
+      ]
+    },
+    {
+      "name": "pyrovision-0.0.1-1-x86_64.pkg.tar.zst",
+      "size": 108,
+      "sha256": "9959b179118fe9e0103ba0cfa6d4f2b14d923bd75a31e81b5332af6db955e91b",
+      "kind": "arch-pkg",
+      "platform": "linux-x86_64-arch",
+      "urls": [
+        "https://pub-9210aa4ae2fc414b82e7cec219de0df3.r2.dev/releases/0.0.1/pyrovision-0.0.1-1-x86_64.pkg.tar.zst"
+      ]
+    },
+    {
+      "name": "pyrovision-tv-0.0.1.apk",
+      "size": 783,
+      "sha256": "9195668bf146e92eb5a4b64911adaf683e5eb8ff4bfed35ac7a3ce88f8064ca8",
+      "kind": "apk",
+      "platform": "android",
+      "urls": [
+        "https://pub-9210aa4ae2fc414b82e7cec219de0df3.r2.dev/releases/0.0.1/pyrovision-tv-0.0.1.apk"
+      ]
+    },
+    {
+      "name": "pyrovision-source-0.0.1.tar.gz",
+      "size": 317,
+      "sha256": "f4047c69cef6e97b702c46d82c76c507b5e81c8372a360d3e087a24039c9f20c",
+      "kind": "source-bundle",
+      "platform": "any",
+      "urls": [
+        "https://pub-9210aa4ae2fc414b82e7cec219de0df3.r2.dev/source/pyrovision-source-0.0.1.tar.gz"
+      ]
+    }
+  ]
+}
