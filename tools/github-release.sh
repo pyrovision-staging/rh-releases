@@ -32,14 +32,27 @@ release() {
         | jq -c --arg t "$TAG" '[.[] | select(.tag_name == $t)] | if length > 1 then error("two releases named " + $t) else .[0] // empty end'
 }
 
+# GitHub's release list can be a moment behind a change this script just made (rehearsal test 4:
+# a draft was missing 0.3 s after its creation). settle FILTER [jq args]: read the release into R
+# until jq FILTER is true, PV_LIST_TRIES times (default 20), PV_LIST_SLEEP seconds (default 3)
+# apart. Non-zero if it never is; R then holds the last answer.
+settle() {
+    local n
+    for ((n = 1; ; n++)); do
+        R=$(release)
+        [[ -n $R ]] && jq -e "$@" >/dev/null <<<"$R" && return 0
+        ((n < ${PV_LIST_TRIES:-20})) || return 1
+        sleep "${PV_LIST_SLEEP:-3}"
+    done
+}
+
 R=$(release)
 if [[ -z $R ]]; then
     args=(--draft --target "$TARGET" --title "$TITLE" --notes-file "$NOTES")
     [[ $PRE == true ]] && args+=(--prerelease)
     gh release create "$TAG" "${args[@]}" >/dev/null
     echo "created draft $TAG (target $TARGET)"
-    R=$(release)
-    [[ -n $R ]] || die "the draft $TAG is not listed after creating it"
+    settle true || die "the draft $TAG is not listed after creating it"
 fi
 DRAFT=$(jq -r .draft <<<"$R")
 
@@ -60,18 +73,18 @@ for f in "$@"; do
 done
 
 # exactly these files, by name, size and digest
-R=$(release)
 expect=$(for f in "$@"; do
     printf '%s\t%s\tsha256:%s\n' "$(basename "$f")" "$(stat -c %s "$f")" "$(sha256sum "$f" | cut -d' ' -f1)"
 done | sort)
-got=$(jq -r '.assets[] | [.name, (.size | tostring), (.digest // "none")] | @tsv' <<<"$R" | sort)
+listed='.assets[] | [.name, (.size | tostring), (.digest // "none")] | @tsv'
+settle --arg e "$expect" "[$listed] | sort == (\$e | split(\"\\n\") | sort)" || true
+got=$(jq -r "$listed" <<<"$R" | sort)
 [[ $expect == "$got" ]] || die "the assets of $TAG are not exactly the release's files:
 $(diff <(echo "$expect") <(echo "$got") || true)"
 
 if [[ $(jq -r .draft <<<"$R") == true ]]; then
     gh release edit "$TAG" --draft=false >/dev/null
-    R=$(release)
-    [[ $(jq -r .draft <<<"$R") == false ]] || die "$TAG is still a draft"
+    settle '.draft == false' || die "$TAG is still a draft"
     echo "published $TAG ($(jq -r '.html_url' <<<"$R"))"
 else
     echo "already published: $TAG, assets match"

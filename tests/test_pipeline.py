@@ -68,6 +68,7 @@ class Pipeline(unittest.TestCase):
             "FAKE_R2": self.p("r2"), "FAKE_GH": self.p("gh"), "FAKE_PKG_BASE": PKG,
             "R2_ENDPOINT": "https://r2.invalid", "R2_BUCKET": "bucket",
             "GITHUB_REPOSITORY": REL_REPO, "TMPDIR": self.d, "PV_IMMUTABLE_WAIT": "0",
+            "PV_LIST_TRIES": "3", "PV_LIST_SLEEP": "0",
         })
         for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMITTER_DATE", "GIT_AUTHOR_DATE"):
             self.env.pop(k, None)
@@ -563,6 +564,25 @@ class Pipeline(unittest.TestCase):
         r = self.sh("bash", os.path.join(TOOLS, "r2-upload.sh"), "manifest", self.p("old.json"),
                     self.p("old.json.sig"), self.files_of(run))
         self.assertNotEqual(r.returncode, 0)
+
+    def test_release_list_behind_a_change(self):
+        """GitHub's release list can miss a change just made (rehearsal test 4)."""
+        self.snapshot("0.0.1")
+        self.assertEqual(self.cut("0.0.1").returncode, 0)
+        run = self.built("v0.0.1")
+        _, b64, _ = self.sign(run)
+        # never caught up: stops on the draft, nothing is published
+        jobs = self.publish(run, b64, env=dict(self.env, FAKE_GH_LIST_LAG="99"))
+        self.assertEqual(jobs["publish"].result, "failure")
+        self.assertIn("the draft v0.0.1 is not listed after creating it", jobs["publish"].log)
+        self.assertIn('"draft": true', self.state()[1])
+        os.unlink(self.p("gh", "lag.json"))
+        os.unlink(self.p("gh", "releases.json"))
+        # two reads behind after each change: one publish goes through, with one draft made
+        self.published(self.publish(run, b64, env=dict(self.env, FAKE_GH_LIST_LAG="2")))
+        calls = open(self.p("gh", "calls.log")).read()
+        self.assertEqual(calls.count("create v0.0.1"), 2)  # one per publish above
+        self.assertEqual(calls.count("edit v0.0.1"), 1)
 
     def test_r2_switched_off_uploads_nothing(self):
         """publish.yml with R2_BUCKET unset: the R2 steps are skipped with a warning."""

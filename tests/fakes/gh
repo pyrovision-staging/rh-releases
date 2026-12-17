@@ -3,7 +3,8 @@
 
 State: $FAKE_GH/releases.json (a list of releases as the REST API shows them). Every call that
 changes something is logged in $FAKE_GH/calls.log. FAKE_GH_FAIL_UPLOAD_AFTER=N makes the
-(N+1)th upload fail. FAKE_GH_NOT_IMMUTABLE=1 shows a published release as not immutable yet. A published
+(N+1)th upload fail. FAKE_GH_NOT_IMMUTABLE=1 shows a published release as not immutable yet. FAKE_GH_LIST_LAG=N: the
+N list reads after each change still show the releases as they were before it. A published
 release refuses uploads (immutable releases).
 """
 import hashlib
@@ -19,9 +20,28 @@ args = sys.argv[1:]
 rels = json.load(open(state_file)) if os.path.exists(state_file) else []
 
 
+lag_file = os.path.join(root, "lag.json")
+
+
 def save():
+    lag = int(os.environ.get("FAKE_GH_LIST_LAG", "0"))
+    if lag:
+        old = json.load(open(state_file)) if os.path.exists(state_file) else []
+        with open(lag_file, "w") as f:
+            json.dump([lag, old], f)
     with open(state_file, "w") as f:
         json.dump(rels, f)
+
+
+def listed():
+    """The releases as the list shows them: the old ones while a change is still lagging."""
+    if os.path.exists(lag_file):
+        left, old = json.load(open(lag_file))
+        if left:
+            with open(lag_file, "w") as f:
+                json.dump([left - 1, old], f)
+            return old
+    return rels
 
 
 def log(line):
@@ -56,7 +76,7 @@ def api(path):
         return find(m.group(1))
     m = re.fullmatch(r"repos/([^/]+/[^/]+)/releases(\?.*)?", path)
     if m:  # the releases repo holds the releases; any other repo (the source repo) has none
-        return list(reversed(rels)) if m.group(1) == os.environ.get("GITHUB_REPOSITORY") else []
+        return list(reversed(listed())) if m.group(1) == os.environ.get("GITHUB_REPOSITORY") else []
     print(f"fake gh: unsupported api {path}", file=sys.stderr)
     sys.exit(2)
 
